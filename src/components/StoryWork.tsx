@@ -56,18 +56,15 @@ export interface StoryKeeps {
   merchant_count?: number;
 }
 
-/** One step of the plan: what to do, how, who does it, and the state that says
- * it is finished. It replaced three fields - what qualifies, what your
- * merchants do, what your acquirer does - which a partner read as description
- * and could not start from. */
+/** One step of the plan: what to do, and how.
+ *
+ * It carried two more: an owner, drawn as a chip, and the state that said it
+ * was finished. Both are gone deliberately. Nothing in the card now says who
+ * does a step, so the sentence has to, and nothing checks that it does.
+ */
 export interface StoryPlanStep {
   what: string;
   detail: string;
-  /** One of exactly three the backend validates to. A step nobody owns is not
-   * a step, and a model free to name an owner invents a team the partner does
-   * not have. */
-  owner: 'you' | 'acquirer' | 'merchants';
-  done_when: string;
 }
 
 /** The colours and radius this block borrows from the app drawing it, so the
@@ -78,18 +75,11 @@ export interface StoryWorkTokens {
   inkSoft: string;
   hair: string;
   hairSoft: string;
-  /** The page behind a card: the fill of a step's acceptance box. */
-  paper: string;
-  /** A card's own surface: the fill of an owner chip, which has to read as
-   * raised off the acceptance box it sits in. */
-  card: string;
   /** The filled part of a source's share bar. */
   brand: string;
   /** The fill and border of a step's number. */
   brandTint: string;
   brandRing: string;
-  /** The one owner the partner is: their chip is filled, not outlined. */
-  brandDeep: string;
 }
 
 /** A count a partner reads, with the noun to match it and a separator, because
@@ -127,16 +117,6 @@ export const reachText = (lever: Pick<StoryLever, 'account_count' | 'merchant_co
 export const barWidth = (share?: number): string | null => {
   if (typeof share !== 'number' || !Number.isFinite(share) || share <= 0) return null;
   return `${Math.min(share, 100)}%`;
-};
-
-/** What each owner is called in front of a partner. The backend validates to
- * the key; this is the only place the words live. */
-const OWNER: Record<StoryPlanStep['owner'], string> = {
-  you: 'You',
-  acquirer: 'Your acquirer',
-  // The backend's key is still "merchants"; what a partner reads is accounts,
-  // which is the level they manage and the noun the rest of the app uses.
-  merchants: 'Your accounts',
 };
 
 /**
@@ -233,50 +213,6 @@ export const StoryWorkBlock: React.FC<{
                     </Typography>
                     {step.detail && (
                       <Typography sx={{ fontSize: 14, lineHeight: '20px', color: tokens.inkSoft }}>{step.detail}</Typography>
-                    )}
-                    {/* The acceptance line, which is the only thing on the step
-                        a partner can check off, so it gets a surface of its own
-                        and the owner sits on top of it rather than inline. */}
-                    {step.done_when && (
-                      <Box
-                        sx={{
-                          marginTop: '4px',
-                          background: tokens.paper,
-                          border: `1px solid ${tokens.hairSoft}`,
-                          borderRadius: '8px',
-                          padding: '10px 12px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '8px',
-                        }}
-                      >
-                        <Box>
-                          <Box
-                            component="span"
-                            sx={{
-                              display: 'inline-block',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              borderRadius: '8px',
-                              padding: '2px 8px',
-                              // The partner's own step is filled; the two they
-                              // have to ask someone else for are outlined. A
-                              // plan is read for what it asks of you first.
-                              ...(step.owner === 'you'
-                                ? { background: tokens.brandDeep, color: tokens.card }
-                                : { background: tokens.card, border: `1px solid ${tokens.hair}`, color: tokens.ink }),
-                            }}
-                          >
-                            {OWNER[step.owner]}
-                          </Box>
-                        </Box>
-                        <Typography sx={{ fontSize: 12, lineHeight: '18px', color: tokens.inkSoft }}>
-                          <Box component="span" sx={{ fontWeight: 700, color: tokens.ink }}>
-                            Done when
-                          </Box>{' '}
-                          {step.done_when}
-                        </Typography>
-                      </Box>
                     )}
                   </Box>
                 </Box>

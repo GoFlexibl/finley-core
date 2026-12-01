@@ -20,26 +20,19 @@ const TOKENS: StoryWorkTokens = {
   inkSoft: '#3a4658',
   hair: '#e8eaf0',
   hairSoft: '#eef0f5',
-  paper: '#f4f6f9',
-  card: '#ffffff',
   brand: '#7FABFF',
   brandTint: '#eef4ff',
   brandRing: '#d4e3ff',
-  brandDeep: '#4f76e6',
 };
 
 const PLAN: StoryPlanStep[] = [
   {
     what: 'Pass the tax amount and the line-item detail',
     detail: 'Both Level 2 and Level 3 have to be there.',
-    owner: 'you',
-    done_when: 'both levels reach the clearing record',
   },
   {
     what: 'Map the fields',
     detail: '',
-    owner: 'acquirer',
-    done_when: 'they land in the right positions',
   },
 ];
 
@@ -67,14 +60,23 @@ const raw = (plan: StoryPlanStep[] = PLAN, levers: StoryLever[] = LEVERS, total?
 const drawn = (plan?: StoryPlanStep[], levers?: StoryLever[], total?: string) => words(raw(plan, levers, total));
 
 describe('what a story takes', () => {
-  it('shows the plan without being asked, each step owned', () => {
+  it('shows the plan without being asked, each step its instruction', () => {
     const out = drawn();
 
     expect(out).toContain('The plan');
     expect(out).toContain('Pass the tax amount and the line-item detail');
-    expect(out).toContain('Done when both levels reach the clearing record');
-    expect(out).toContain('You');
-    expect(out).toContain('Your acquirer');
+    expect(out).toContain('Both Level 2 and Level 3 have to be there.');
+  });
+
+  it('says nothing about who does a step, or when it is finished', () => {
+    // Both were drawn here: an owner as a chip, and a "Done when" line on its
+    // own surface. A step is its instruction and its detail now, so whoever
+    // does it has to be in the sentence, and nothing here checks that it is.
+    const out = drawn();
+
+    expect(out).not.toContain('Done when');
+    expect(out).not.toContain('Your acquirer');
+    expect(out).not.toContain('Your accounts');
   });
 
   it('numbers the steps in the order they would be done', () => {
