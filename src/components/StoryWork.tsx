@@ -79,12 +79,29 @@ const DEPENDS_ON_NOTE: Record<PlanDependency, string> = {
   merchants: 'Waits on a value the buyer supplies.',
 };
 
+/** The tick inside a finished step's circle. Drawn rather than imported so
+ * neither app has to ship an icon set for one mark. */
+const Tick: React.FC<{ size?: number }> = ({ size = 11 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);
+
 export interface StoryPlanStep {
   what: string;
   detail: string;
   /** The state that says this step is finished. */
   done_when?: string;
   depends_on?: PlanDependency | null;
+  /** Whether it is finished, as the admin who published the story marked it.
+   *
+   * Not derived from anything. A step is done because somebody at Flexibl
+   * says so, which is why it is a field an admin ticks rather than a rule:
+   * the first step of most stories is our own finished discovery, and the
+   * ones after it finish on the partner's side where we have nothing to
+   * read. Absent means not done, so every story written before this existed
+   * draws as it always did. */
+  done?: boolean;
 }
 
 /** The colours and radius this block borrows from the app drawing it, so the
@@ -100,6 +117,9 @@ export interface StoryWorkTokens {
   /** The fill and border of a step's number. */
   brandTint: string;
   brandRing: string;
+  /** The tick on a finished step. Both apps already have this green; the
+   * package does not pick one of its own. */
+  pos: string;
 }
 
 /** A count a partner reads, with the noun to match it and a separator, because
@@ -209,8 +229,8 @@ export const StoryWorkBlock: React.FC<{
                         height: 32,
                         flex: 'none',
                         borderRadius: '50%',
-                        background: tokens.brandTint,
-                        border: `1px solid ${tokens.brandRing}`,
+                        background: step.done ? tokens.pos : tokens.brandTint,
+                        border: `1px solid ${step.done ? tokens.pos : tokens.brandRing}`,
                         boxSizing: 'border-box',
                         display: 'grid',
                         placeItems: 'center',
@@ -219,7 +239,7 @@ export const StoryWorkBlock: React.FC<{
                         color: tokens.ink,
                       }}
                     >
-                      {at + 1}
+                      {step.done ? <Tick size={15} /> : at + 1}
                     </Box>
                     {/* The thread down the margin, which is what makes four
                         tall steps read as one sequence rather than four
@@ -228,7 +248,15 @@ export const StoryWorkBlock: React.FC<{
                   </Box>
 
                   <Box sx={{ padding: last ? '4px 0 8px' : '4px 0 24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <Typography sx={{ fontSize: 16, fontWeight: 600, lineHeight: '24px', color: tokens.ink }}>
+                    <Typography
+                      sx={{
+                        fontSize: 16,
+                        fontWeight: 600,
+                        lineHeight: '24px',
+                        color: step.done ? tokens.inkSoft : tokens.ink,
+                        ...(step.done ? { textDecoration: 'line-through' } : {}),
+                      }}
+                    >
                       {step.what}
                     </Typography>
                     {step.detail && (
@@ -333,6 +361,90 @@ export const StoryWorkBlock: React.FC<{
           )}
         </Box>
       )}
+    </Box>
+  );
+};
+
+/** What a plan needs from the app drawing it. A subset of StoryWorkTokens, so
+ * an app already passing those can pass the same object. */
+export interface StoryPlanTokens {
+  ink: string;
+  inkSoft: string;
+  /** The tick on a finished step. */
+  pos: string;
+  /** The ring on a step still to do. */
+  hair: string;
+}
+
+/**
+ * The plan, short enough to sit on the feed card.
+ *
+ * The same steps as StoryWorkBlock draws, with everything that belongs to a
+ * reader who has stopped to study them taken out: no detail paragraph, no
+ * "done when", no numbers, no thread down the margin. A card is scanned, and
+ * what a partner needs from it is the shape of the work and how far along it
+ * is. The rest is one click away on the finding page.
+ *
+ * A finished step is struck through under a green tick. That is the only
+ * thing on the card that says this is already moving, and it is why the
+ * partner's own steps read as the remainder rather than as a fresh list of
+ * demands.
+ *
+ * What a step waits on stays, because it changes who a partner has to call
+ * before they can answer the buttons underneath.
+ */
+export const StoryPlanList: React.FC<{
+  plan: StoryPlanStep[];
+  tokens: StoryPlanTokens;
+}> = ({ plan, tokens }) => {
+  if (!plan.length) return null;
+
+  return (
+    <Box component="ol" sx={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+      {plan.map((step, at) => (
+        <Box
+          component="li"
+          // Two steps can read the same, so the position is the only key that
+          // is certainly unique.
+          key={`${at}-${step.what}`}
+          sx={{ display: 'flex', gap: '11px', alignItems: step.done ? 'center' : 'flex-start' }}
+        >
+          <Box
+            component="span"
+            sx={{
+              flex: 'none',
+              marginTop: step.done ? 0 : '1px',
+              width: 21,
+              height: 21,
+              borderRadius: '50%',
+              boxSizing: 'border-box',
+              display: 'grid',
+              placeItems: 'center',
+              ...(step.done ? { background: tokens.pos } : { border: `2px solid ${tokens.hair}` }),
+            }}
+          >
+            {step.done && <Tick />}
+          </Box>
+
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                fontSize: 13.5,
+                lineHeight: 1.45,
+                color: step.done ? tokens.inkSoft : tokens.ink,
+                ...(step.done ? { textDecoration: 'line-through' } : {}),
+              }}
+            >
+              {step.what}
+            </Typography>
+            {step.depends_on && DEPENDS_ON_NOTE[step.depends_on] && (
+              <Typography sx={{ marginTop: '2px', fontSize: 12, lineHeight: 1.45, color: tokens.inkSoft }}>
+                {DEPENDS_ON_NOTE[step.depends_on]}
+              </Typography>
+            )}
+          </Box>
+        </Box>
+      ))}
     </Box>
   );
 };
