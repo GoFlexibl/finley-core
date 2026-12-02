@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   StoryWorkBlock,
+  StoryPlanList,
   accountsText,
   merchantsText,
   reachText,
@@ -23,6 +24,7 @@ const TOKENS: StoryWorkTokens = {
   brand: '#7FABFF',
   brandTint: '#eef4ff',
   brandRing: '#d4e3ff',
+  pos: '#0e9f6e',
 };
 
 const PLAN: StoryPlanStep[] = [
@@ -233,5 +235,59 @@ describe('what finishes a step, and what it waits on', () => {
     const odd = [{ what: 'Send the fields', detail: '', depends_on: 'processor' as never }];
 
     expect(drawn(odd)).not.toContain('Waits on');
+  });
+});
+
+describe('the plan on the card', () => {
+  const PLAN_TOKENS = { ink: TOKENS.ink, inkSoft: TOKENS.inkSoft, pos: TOKENS.pos, hair: TOKENS.hair };
+
+  const draw = (plan: StoryPlanStep[]) =>
+    renderToStaticMarkup(React.createElement(StoryPlanList, { plan, tokens: PLAN_TOKENS }));
+
+  it('says what each step is, and nothing a card has no room for', () => {
+    // The detail paragraph and "done when" belong to a reader who has stopped
+    // to study the work. A card is scanned.
+    const html = draw([
+      { what: 'Send the missing line item fields at settlement', detail: 'Both levels have to be there.', done_when: 'your clearing records carry both' },
+    ]);
+
+    expect(words(html)).toContain('Send the missing line item fields at settlement');
+    expect(words(html)).not.toContain('Both levels have to be there');
+    expect(words(html)).not.toContain('Done when');
+  });
+
+  it('strikes a finished step through, under a tick', () => {
+    const html = draw([{ what: 'We found where your commercial volume is landing', detail: '', done: true }]);
+
+    expect(html).toContain('line-through');
+    expect(html).toContain(PLAN_TOKENS.pos);
+    // The tick's own path, so a step drawn green with no mark in it fails.
+    expect(html).toContain('M20 6 9 17l-5-5');
+  });
+
+  it('leaves a step that is not finished plain', () => {
+    const html = draw([{ what: 'Register the Visa commercial programs', detail: '' }]);
+
+    expect(html).not.toContain('line-through');
+    expect(html).not.toContain('M20 6 9 17l-5-5');
+  });
+
+  it('keeps what a step waits on, because it changes who the partner has to call', () => {
+    const html = draw([{ what: 'Register the Visa commercial programs', detail: '', depends_on: 'acquirer' }]);
+
+    expect(words(html)).toContain('Waits on your acquirer.');
+  });
+
+  it('draws nothing at all for an empty plan', () => {
+    expect(draw([])).toBe('');
+  });
+
+  it('draws no note for a dependency it has never heard of', () => {
+    // The admin portal keeps its own list. The two drifting apart should cost
+    // a note, not an empty line where a reason should be.
+    const html = draw([{ what: 'Do the thing', detail: '', depends_on: 'nobody' as never }]);
+
+    expect(words(html)).toContain('Do the thing');
+    expect(words(html)).not.toContain('Waits on');
   });
 });
