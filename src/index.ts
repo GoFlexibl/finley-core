@@ -22,7 +22,7 @@ export {
 // preview of it, which has to be the same markup or the preview is not a
 // preview.
 export { StoryWorkBlock, accountsText, merchantsText, reachText, barWidth } from './components/StoryWork';
-export type { StoryLever, StoryKeeps, StoryPlanStep, StoryWorkTokens } from './components/StoryWork';
+export type { PlanDependency, StoryLever, StoryKeeps, StoryPlanStep, StoryWorkTokens } from './components/StoryWork';
 
 // The chevron that opens something below it. Shared so neither app writes a
 // third hand-rolled one, and so the story task block and the partner app's own
