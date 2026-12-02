@@ -202,3 +202,36 @@ describe('what a screen reader is given', () => {
     expect(drawn([PLAN[0]], LEVERS)).toContain('1 step');
   });
 });
+
+describe('what finishes a step, and what it waits on', () => {
+  it('draws the state that says a step is finished, labelled', () => {
+    const out = drawn([{ what: 'Register the programs', detail: '', done_when: 'every MID in scope is enrolled' }]);
+
+    expect(out).toContain('Done when every MID in scope is enrolled');
+  });
+
+  it('says nothing about finishing when the step does not say', () => {
+    expect(drawn([{ what: 'Register the programs', detail: '' }])).not.toContain('Done when');
+  });
+
+  it('draws a dependency as a note rather than a badge', () => {
+    expect(drawn([{ what: 'Register the programs', detail: '', depends_on: 'acquirer' }])).toContain('Waits on your acquirer');
+    expect(drawn([{ what: 'Capture the reference', detail: '', depends_on: 'merchants' }])).toContain(
+      'Waits on a value the buyer supplies',
+    );
+  });
+
+  it('says nothing when a step waits on nothing', () => {
+    expect(drawn([{ what: 'Send the fields', detail: '', depends_on: null }])).not.toContain('Waits on');
+    expect(drawn([{ what: 'Send the fields', detail: '' }])).not.toContain('Waits on');
+  });
+
+  it('draws no note for a dependency it does not know', () => {
+    // The admin keeps its own copy of these values. If the two ever drift, a
+    // value this card has never heard of has to read as no dependency rather
+    // than as an empty line where a reason should be.
+    const odd = [{ what: 'Send the fields', detail: '', depends_on: 'processor' as never }];
+
+    expect(drawn(odd)).not.toContain('Waits on');
+  });
+});

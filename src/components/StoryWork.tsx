@@ -58,13 +58,33 @@ export interface StoryKeeps {
 
 /** One step of the plan: what to do, and how.
  *
- * It carried two more: an owner, drawn as a chip, and the state that said it
- * was finished. Both are gone deliberately. Nothing in the card now says who
- * does a step, so the sentence has to, and nothing checks that it does.
+ * It carried an owner, drawn as a chip, which is gone deliberately. Every step
+ * belongs to the partner, so naming a party on each row only invited them to
+ * disown one. What a step waits on outside their own code is a different thing
+ * and comes back as `depends_on`, drawn as a quiet note rather than a badge.
  */
+export const PLAN_DEPENDENCIES = ['acquirer', 'merchants'] as const;
+
+export type PlanDependency = (typeof PLAN_DEPENDENCIES)[number];
+
+/** What the partner reads when a step waits on someone else. Short and
+ * general on purpose: anything specific to one step belongs in its detail,
+ * where an admin can correct it.
+ *
+ * The admin portal keeps its own shorter labels for the editor. A value this
+ * map has never heard of draws nothing, so the two drifting apart costs a
+ * note rather than an empty line where a reason should be. */
+const DEPENDS_ON_NOTE: Record<PlanDependency, string> = {
+  acquirer: 'Waits on your acquirer.',
+  merchants: 'Waits on a value the buyer supplies.',
+};
+
 export interface StoryPlanStep {
   what: string;
   detail: string;
+  /** The state that says this step is finished. */
+  done_when?: string;
+  depends_on?: PlanDependency | null;
 }
 
 /** The colours and radius this block borrows from the app drawing it, so the
@@ -213,6 +233,19 @@ export const StoryWorkBlock: React.FC<{
                     </Typography>
                     {step.detail && (
                       <Typography sx={{ fontSize: 14, lineHeight: '20px', color: tokens.inkSoft }}>{step.detail}</Typography>
+                    )}
+                    {step.done_when && (
+                      <Typography sx={{ fontSize: 13, lineHeight: '18px', color: tokens.inkSoft }}>
+                        <Box component="span" sx={{ fontWeight: 700 }}>
+                          Done when
+                        </Box>{' '}
+                        {step.done_when}
+                      </Typography>
+                    )}
+                    {step.depends_on && DEPENDS_ON_NOTE[step.depends_on] && (
+                      <Typography sx={{ fontSize: 13, lineHeight: '18px', color: tokens.inkSoft }}>
+                        {DEPENDS_ON_NOTE[step.depends_on]}
+                      </Typography>
                     )}
                   </Box>
                 </Box>
