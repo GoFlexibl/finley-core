@@ -90,6 +90,19 @@ const Tick: React.FC<{ size?: number }> = ({ size = 11 }) => (
 export interface StoryPlanStep {
   what: string;
   detail: string;
+  /** This step's own name, stable across republishes.
+   *
+   * The plan is rewritten in place: an admin reorders the steps, or asks
+   * Finley to say one of them better, and publishes again. Anything keyed on
+   * a step's position therefore moves to a different piece of work without
+   * anybody touching it, which matters once a partner can tick a step off on
+   * their own side. The id is minted once in the builder and carried through
+   * every later rewrite.
+   *
+   * Optional, because every story published before this existed has none.
+   * A reader with no id to key on falls back to position, which is what it
+   * always did. */
+  step_id?: string;
   /** The state that says this step is finished. */
   done_when?: string;
   depends_on?: PlanDependency | null;

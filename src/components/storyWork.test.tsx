@@ -278,6 +278,15 @@ describe('the plan on the card', () => {
     expect(words(html)).toContain('Waits on your acquirer.');
   });
 
+  it("never prints a step's id, which is a key and not copy", () => {
+    // It exists so a partner's tick survives a reorder or a rewrite. On the
+    // page it is a handle, and a partner who sees it is reading our storage.
+    const html = draw([{ what: 'Register the Visa commercial programs', detail: '', step_id: 'stp_7f3a21' }]);
+
+    expect(html).toContain('Register the Visa commercial programs');
+    expect(html).not.toContain('stp_7f3a21');
+  });
+
   it('draws nothing at all for an empty plan', () => {
     expect(draw([])).toBe('');
   });
