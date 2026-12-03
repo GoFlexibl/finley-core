@@ -24,6 +24,9 @@ diverge.
 | `components/chartTheme` | `DEFAULT_CHART_THEME`, `resolveChartTheme`, type `FinleyChartTheme` |
 | `components/finleyBlocks` | Designed-card framework: `FinleyBlocks` renderer + builders `planBlocks`, `summaryBlocks`, `breakdownBlocks`, `reconBlocks`; type `Block` |
 | `finleySkin` | `FINLEY_SKIN` - scoped `.fly-skin` CSS; inject via a `<style>` tag in the panel root |
+| `components/StoryWork` | The interchange story's work: `StoryWorkBlock` (the plan and the levers behind it), `StoryPlanList` (the plan alone, for a card), `accountsText`, `merchantsText`, `reachText`, `barWidth`; types `PlanDependency`, `StoryLever`, `StoryKeeps`, `StoryPlanStep`, `StoryPlanTokens`, `StoryWorkTokens` |
+| `components/StoryCard` | The feed card itself, drawn by the partner app and previewed unchanged by the admin portal: `StoryCard`, plus `StoryEvidence`, `StoryPrograms` and `StoryTermText` for drawing its parts on their own. Reading rules: `splitEvidence`, `storyPrograms`, `storyTone`, `storyKindWord`, `PARTNER_KEEPS_LABEL`, `MERCHANTS_KEEP_LABEL`, `PROGRAMS_SHOWN`; types `StoryCardProps`, `StoryCardTokens`, `StoryEvidenceRow`, `StoryEvidenceSplit`, `StoryProgramRow`, `StoryTerm` |
+| `components/Disclosure` | `Disclosure`, `Chevron`; type `DisclosureTokens` |
 
 ## App-specific bits stay in the apps (injected)
 

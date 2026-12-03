@@ -22,6 +22,30 @@ export {
 // preview of it, which has to be the same markup or the preview is not a
 // preview.
 export { StoryWorkBlock, StoryPlanList, accountsText, merchantsText, reachText, barWidth } from './components/StoryWork';
+
+/* The feed card itself: what a partner reads, and what an admin approves
+   before they read it. One of it, so a preview cannot lie. */
+export {
+  StoryCard,
+  StoryEvidence,
+  StoryPrograms,
+  StoryTermText,
+  splitEvidence,
+  storyPrograms,
+  storyTone,
+  storyKindWord,
+  PARTNER_KEEPS_LABEL,
+  MERCHANTS_KEEP_LABEL,
+  PROGRAMS_SHOWN,
+} from './components/StoryCard';
+export type {
+  StoryCardProps,
+  StoryCardTokens,
+  StoryEvidenceRow,
+  StoryEvidenceSplit,
+  StoryProgramRow,
+  StoryTerm,
+} from './components/StoryCard';
 export type { PlanDependency, StoryLever, StoryKeeps, StoryPlanStep, StoryPlanTokens, StoryWorkTokens } from './components/StoryWork';
 
 // The chevron that opens something below it. Shared so neither app writes a
