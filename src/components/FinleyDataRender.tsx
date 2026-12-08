@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Box,
   Table,
@@ -8,12 +8,13 @@ import {
   TableHead,
   TableRow,
   TableSortLabel,
+  TablePagination,
   Typography,
   Collapse,
   Button,
   Paper,
 } from '@mui/material';
-import { ExpandMore, ExpandLess, Code, FileDownloadOutlined } from '@mui/icons-material';
+import { ExpandMore, ExpandLess, Code, FileDownloadOutlined, OpenInFull } from '@mui/icons-material';
 import {
   BarChart,
   Bar,
@@ -29,7 +30,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { asNumber, formatCompact, formatCell, formatKpiValue, isIdColumn, prettyLabel } from '../format';
+import { asNumber, formatCompact, formatCell, formatKpiValue, isIdColumn, isYearColumn, prettyLabel } from '../format';
 import type {
   FinleyResponseType,
   FinleyData,
@@ -61,6 +62,10 @@ export interface FinleyDataRenderProps {
   /** Show the "View query" (raw SQL) disclosure. Default on for the admin portal;
    * the partner app passes false so end users never see the generated SQL. */
   showQuery?: boolean;
+  /** Open a table answer in the large view (FinleyReportDialog). The app owns the
+   * dialog, because the chat beside the table is its own; without this, no Open
+   * button is drawn. */
+  onOpen?: (card: FinleyCard) => void;
 }
 
 /**
@@ -147,11 +152,34 @@ const downloadCsv = (columns: string[], rows: Array<Record<string, unknown>>): v
 // the rest. Keeps a "list everything" answer skimmable; Download CSV has it all.
 const PREVIEW_ROWS = 10;
 
-const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ data, enableSort }) => {
+/** Rows per page in the large view: enough to read down a list, few enough that
+ * a 10,000-row answer never draws 10,000 rows at once. */
+export const FULL_PAGE_ROWS = 100;
+
+/** The page to show: the one asked for, or the last page there is when the rows
+ * got fewer (a refinement in the large view replaced a long table by a short one). */
+export const pageWithin = (page: number, rowCount: number): number =>
+  Math.max(0, Math.min(page, Math.ceil(rowCount / FULL_PAGE_ROWS) - 1));
+
+export interface FinleyTableProps {
+  data: FinleyTableData;
+  enableSort: boolean;
+  /** The large view: every row, a page at a time, the first column (the row's
+   * name) kept in view. Without it, the 10-row preview of the chat panel. */
+  full?: boolean;
+  /** Draws the Open button beside Download CSV (preview only). */
+  onOpen?: () => void;
+}
+
+export const FinleyTable: React.FC<FinleyTableProps> = ({ data, enableSort, full = false, onOpen }) => {
   const columns = data.columns ?? [];
   const rows = data.rows ?? [];
   const [orderBy, setOrderBy] = useState<string | null>(null);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const [requestedPage, setPage] = useState(0);
+  // A new answer starts at its first page.
+  useEffect(() => setPage(0), [data.rows]);
+  const page = pageWithin(requestedPage, rows.length);
 
   const handleSort = (col: string) => {
     if (orderBy === col) {
@@ -160,6 +188,7 @@ const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ d
       setOrderBy(col);
       setOrder('asc');
     }
+    setPage(0);
   };
 
   const sortedRows = useMemo(() => {
@@ -177,9 +206,54 @@ const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ d
     });
   }, [rows, orderBy, order, enableSort]);
 
+  // Figures line up on the right so their digits can be compared down a column;
+  // names, ids and years stay on the left.
+  const numeric = useMemo(
+    () =>
+      new Set(
+        columns.filter(
+          (c) =>
+            !isIdColumn(c) &&
+            !isYearColumn(c) &&
+            rows.some((r) => r[c] != null) &&
+            rows.every((r) => r[c] == null || asNumber(r[c]) !== null),
+        ),
+      ),
+    [columns, rows],
+  );
+  const align = (col: string) => (numeric.has(col) ? 'right' : 'left');
+
+  const shown = full
+    ? sortedRows.slice(page * FULL_PAGE_ROWS, (page + 1) * FULL_PAGE_ROWS)
+    : sortedRows.slice(0, PREVIEW_ROWS);
+  // The first column names the row (the account, the merchant): kept in view when
+  // a wide table scrolls sideways. Its header sits above the other headers.
+  const pinned = (col: string, header: boolean) =>
+    full && col === columns[0]
+      ? { position: 'sticky', left: 0, zIndex: header ? 3 : 1, bgcolor: 'background.paper' }
+      : {};
+
   return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 0.5 }}>
+    <Box sx={full ? { display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' } : undefined}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 0.5 }}>
+        {onOpen && !full ? (
+          <Button
+            size="small"
+            startIcon={<OpenInFull sx={{ fontSize: 14 }} />}
+            onClick={onOpen}
+            // Only where the large view has room beside the side panel: on a
+            // narrow screen the panel covers it.
+            sx={{
+              display: { xs: 'none', lg: 'inline-flex' },
+              textTransform: 'none',
+              color: 'text.secondary',
+              fontSize: 12,
+              minWidth: 0,
+            }}
+          >
+            Open
+          </Button>
+        ) : null}
         <Button
           size="small"
           startIcon={<FileDownloadOutlined sx={{ fontSize: 16 }} />}
@@ -193,7 +267,12 @@ const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ d
       <TableContainer
         component={Paper}
         elevation={0}
-        sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, maxHeight: 360 }}
+        sx={{
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 2,
+          ...(full ? { flex: 1, minHeight: 0 } : { maxHeight: 360 }),
+        }}
       >
         <Table size="small" stickyHeader>
         <TableHead>
@@ -201,7 +280,8 @@ const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ d
             {columns.map((col) => (
               <TableCell
                 key={col}
-                sx={{ fontWeight: 700, bgcolor: 'background.paper', whiteSpace: 'nowrap' }}
+                align={align(col)}
+                sx={{ fontWeight: 700, bgcolor: 'background.paper', whiteSpace: 'nowrap', ...pinned(col, true) }}
                 sortDirection={enableSort && orderBy === col ? order : false}
               >
                 {enableSort ? (
@@ -220,14 +300,16 @@ const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ d
           </TableRow>
         </TableHead>
         <TableBody>
-          {sortedRows.slice(0, PREVIEW_ROWS).map((row, i) => (
+          {shown.map((row, i) => (
             <TableRow key={i} hover>
               {columns.map((col) => (
-                <TableCell key={col}>{formatCell(row[col], col)}</TableCell>
+                <TableCell key={col} align={align(col)} sx={pinned(col, false)}>
+                  {formatCell(row[col], col)}
+                </TableCell>
               ))}
             </TableRow>
           ))}
-          {sortedRows.length > PREVIEW_ROWS && (
+          {!full && sortedRows.length > PREVIEW_ROWS && (
             <TableRow>
               <TableCell
                 colSpan={columns.length || 1}
@@ -241,7 +323,20 @@ const DataTable: React.FC<{ data: FinleyTableData; enableSort: boolean }> = ({ d
         </TableBody>
       </Table>
       </TableContainer>
-      {sortedRows.length > PREVIEW_ROWS && (
+      {full ? (
+        <TablePagination
+          component="div"
+          count={sortedRows.length}
+          page={page}
+          onPageChange={(_, p) => setPage(p)}
+          rowsPerPage={FULL_PAGE_ROWS}
+          rowsPerPageOptions={[FULL_PAGE_ROWS]}
+          labelDisplayedRows={({ from, to, count }) =>
+            `${from.toLocaleString()}-${to.toLocaleString()} of ${count.toLocaleString()}`
+          }
+        />
+      ) : null}
+      {!full && sortedRows.length > PREVIEW_ROWS && (
         <Box sx={{ mt: 0.75, fontSize: 12, color: 'text.secondary' }}>
           Previewing the first {PREVIEW_ROWS} of {sortedRows.length.toLocaleString()} rows. Download the CSV above for all of them.
         </Box>
@@ -421,6 +516,7 @@ export const FinleyDataRender: React.FC<FinleyDataRenderProps> = ({
   enableSort = false,
   renderActions,
   showQuery = true,
+  onOpen,
 }) => {
   const theme = resolveChartTheme(chartTheme);
   // Gate the raw-SQL disclosure: hidden entirely in the partner app.
@@ -448,7 +544,13 @@ export const FinleyDataRender: React.FC<FinleyDataRenderProps> = ({
       chart = <KpiCard data={data as FinleyKpiData} />;
       break;
     case 'table':
-      chart = <DataTable data={data as FinleyTableData} enableSort={enableSort} />;
+      chart = (
+        <FinleyTable
+          data={data as FinleyTableData}
+          enableSort={enableSort}
+          onOpen={onOpen ? () => onOpen({ responseType, data: data as FinleyData, sql }) : undefined}
+        />
+      );
       break;
     case 'bar_chart':
       chart = <BarChartView data={data as FinleyCartesianChartData} theme={theme} />;
