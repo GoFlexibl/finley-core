@@ -16,13 +16,19 @@ export const formatCompact = (value: number): string => {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 };
 
+// A figure per account, terminal or month ("gpv_per_account") is a quantity, not an
+// identifier or a month.
+const PER_RE = /(^|[_\s])per[_\s]/i;
+
+// Every column rule reads a name as a raw key ("last_year") or as a card label the backend
+// title-cased ("Last Year"): 2026-12-08, a "Last Year" card read "2.0K".
 // Year/month identifier columns render as plain integers (2026, not "2,026").
-const YEAR_COL_RE = /(^|_)(year|yr|fy|month)$/i;
+const YEAR_COL_RE = /(^|[_\s])(year|yr|fy|month)$/i;
 export const isYearColumn = (col?: string): boolean =>
-  !!col && YEAR_COL_RE.test(col.trim());
+  !!col && YEAR_COL_RE.test(col.trim()) && !PER_RE.test(col);
 
 // Percentage columns — already multiplied by 100 by the SQL layer — get a "%".
-const PCT_COL_RE = /(^|_)(pct|percent|percentage|rate|margin)$/i;
+const PCT_COL_RE = /(^|[_\s])(pct|percent|percentage|rate|margin)$/i;
 export const isPctColumn = (col?: string): boolean =>
   !!col && PCT_COL_RE.test(col.trim());
 
@@ -30,9 +36,9 @@ export const isPctColumn = (col?: string): boolean =>
 // quantities: render verbatim so a 15-digit MID stays "936200017309709", never
 // "936,200,017,309,709" or scientific notation. Same idea as the year-column rule.
 // Numeric grouping is a quantity affordance; applying it to an ID corrupts it.
-const ID_COL_RE = /(^|_)(mid|id|account|acct|mcc|bin|terminal)$/i;
+const ID_COL_RE = /(^|[_\s])(mid|id|account|acct|mcc|bin|terminal)$/i;
 export const isIdColumn = (col?: string): boolean =>
-  !!col && ID_COL_RE.test(col.trim());
+  !!col && ID_COL_RE.test(col.trim()) && !PER_RE.test(col);
 
 // The Redshift Data API returns DECIMAL columns as strings, so values can arrive
 // as e.g. "5529540.380000". Coerce number-or-numeric-string to a number (null if
@@ -60,11 +66,13 @@ export const formatCell = (value: unknown, column?: string): string => {
   return String(value);
 };
 
-/** Format a KPI headline value — compact (5.53M), or a plain integer for years. */
+/** A card's one value: an identifier, a year or a rate as a table cell shows it (formatCell),
+ *  any other number shortened (2.4M). */
 export const formatKpiValue = (value: unknown, label?: string): string => {
   const n = asNumber(value);
-  if (n === null) return formatCell(value, label);
-  if (isYearColumn(label)) return String(Math.trunc(n));
+  if (n === null || isIdColumn(label) || isYearColumn(label) || isPctColumn(label)) {
+    return formatCell(value, label);
+  }
   return formatCompact(n);
 };
 
