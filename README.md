@@ -20,8 +20,8 @@ diverge.
 | `context` | Page-context registry (`setFinleyPageContext`, `getFinleyPageContext`, `clearFinleyPageContext`, `resolveModuleFromPath`, `resolveCurrentModule`; types `FinleyTool`, `FinleyPageContext`) |
 | `client` | `createTalkToDataClient` / `TalkToDataClient` (text-to-SQL API client) and `createTeachClient` / `TeachClient` (VeriFley improve-mode: train, draft, save), plus their options types |
 | `utils` | `buildFollowUps`; chat helpers (`extractYearFromText`, `isAffirmation`, `isListIntent`, `isPaymentMethodQuery`, `cleanMarkdown`, `latestTableAnswer`); fee-verification helpers (`detectFvStatusIntent`, `detectFvBreakdownIntent`, `detectFvSummaryIntent`, `buildFeeContext`) |
-| `components/FinleyDataRender` | `FinleyDataRender` (KPI / table / charts; `onOpen` draws a table's Open button), `FinleyTable` (the table alone: the 10-row preview, or `full` for every row a page at a time), `FULL_PAGE_ROWS`; types `FinleyDataRenderProps`, `FinleyCard`, `FinleyTableProps` |
-| `components/FinleyReportDialog` | The large view: `FinleyReportDialog` (not a modal: the full table across the window beside the app's own side panel, which stays mounted; `besidePanelWidth`, `REPORT_VIEW_Z_INDEX`, `REPORT_VIEW_CLASS` for an app's outside-click check; Escape, a click on the dimmed page or Back to side panel closes it) and `FinleyReportView` (its content); types `FinleyReportDialogProps`, `FinleyReportViewProps` |
+| `components/FinleyDataRender` | `FinleyDataRender` (KPI / table / charts; `onOpen` draws a table's Open button; `full` shows every row a page at a time, with `onBack`'s Back to side panel button), `FULL_PAGE_ROWS`; types `FinleyDataRenderProps`, `FinleyCard` |
+| `components/finleyReportPanel` | The large view is the app's own side panel grown across the window: `REPORT_PANEL_SX` (its position while open), `FinleyReportBackdrop` (the dimmed page behind it; a click on it or Escape closes the view), `REPORT_VIEW_Z_INDEX`, `REPORT_VIEW_CLASS` (for an app's outside-click check); type `FinleyReportBackdropProps` |
 | `components/chartTheme` | `DEFAULT_CHART_THEME`, `resolveChartTheme`, type `FinleyChartTheme` |
 | `components/finleyBlocks` | Designed-card framework: `FinleyBlocks` renderer + builders `planBlocks`, `summaryBlocks`, `breakdownBlocks`, `reconBlocks`; type `Block` |
 | `finleySkin` | `FINLEY_SKIN` - scoped `.fly-skin` CSS; inject via a `<style>` tag in the panel root |
@@ -38,7 +38,7 @@ The package is framework-aware but **app-agnostic**. Each app injects:
   system; admin uses the default)
 - **table sorting** -> `<FinleyDataRender enableSort />` (admin)
 - **app actions** (e.g. admin's Pin to Home) -> `<FinleyDataRender renderActions={...} />`
-- **the large view** -> `<FinleyDataRender onOpen={...} />` and `<FinleyReportDialog besidePanelWidth={its panel width} />` beside its own panel
+- **the large view** -> `<FinleyDataRender onOpen={...} full={...} onBack={...} />`, `REPORT_PANEL_SX` on its own panel and `<FinleyReportBackdrop />` behind it
 
 `react`, `react-dom`, `@mui/material`, `@mui/icons-material`, and `recharts` are
 **peer dependencies** - the app provides its single copy.
