@@ -38,3 +38,19 @@ export const cleanMarkdown = (text: string): string => {
     .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // Remove markdown links but keep text
     .replace(/_/g, '');                       // Remove italic markers
 };
+
+/** The answer a large report view shows: Finley's latest finished table, so a
+ * refinement asked beside it replaces the table there. Null before the first
+ * one. A message still waiting for its slow query (`pending`) is skipped. Generic
+ * over each app's own message type. */
+export const latestTableAnswer = <
+  M extends { role: string; responseType?: string; data?: unknown; pending?: boolean },
+>(
+  messages: readonly M[],
+): M | null => {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (m.role === 'assistant' && m.responseType === 'table' && m.data && !m.pending) return m;
+  }
+  return null;
+};

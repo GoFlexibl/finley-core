@@ -121,6 +121,7 @@ export {
   isListIntent,
   isPaymentMethodQuery,
   cleanMarkdown,
+  latestTableAnswer,
 } from './utils/chatHelpers';
 export {
   detectFvStatusIntent,
@@ -130,8 +131,10 @@ export {
 } from './utils/feeVerificationHelpers';
 
 // Rendering
-export { FinleyDataRender } from './components/FinleyDataRender';
-export type { FinleyDataRenderProps, FinleyCard } from './components/FinleyDataRender';
+export { FinleyDataRender, FinleyTable, FULL_PAGE_ROWS } from './components/FinleyDataRender';
+export type { FinleyDataRenderProps, FinleyCard, FinleyTableProps } from './components/FinleyDataRender';
+export { FinleyReportDialog, FinleyReportView, REPORT_VIEW_Z_INDEX, REPORT_VIEW_CLASS } from './components/FinleyReportDialog';
+export type { FinleyReportDialogProps, FinleyReportViewProps } from './components/FinleyReportDialog';
 export { DEFAULT_CHART_THEME, resolveChartTheme } from './components/chartTheme';
 export type { FinleyChartTheme } from './components/chartTheme';
 
