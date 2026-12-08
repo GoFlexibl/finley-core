@@ -39,8 +39,8 @@ export const cleanMarkdown = (text: string): string => {
     .replace(/_/g, '');                       // Remove italic markers
 };
 
-/** The answer a large report view shows: Finley's latest finished table, so a
- * refinement asked beside it replaces the table there. Null before the first
+/** The answer the large report view shows in full: Finley's latest finished
+ * table, so a refinement asked from the view moves it to the new table. Null before the first
  * one. A message still waiting for its slow query (`pending`) is skipped. Generic
  * over each app's own message type. */
 export const latestTableAnswer = <

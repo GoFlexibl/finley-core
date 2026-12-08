@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FinleyDataRender, FinleyTable, FULL_PAGE_ROWS, pageWithin } from './FinleyDataRender';
-import { FinleyReportDialog, FinleyReportView, REPORT_VIEW_CLASS, REPORT_VIEW_Z_INDEX } from './FinleyReportDialog';
+import { FinleyReportBackdrop, REPORT_PANEL_SX, REPORT_VIEW_CLASS, REPORT_VIEW_Z_INDEX } from './finleyReportPanel';
 import type { FinleyTableData } from '../types';
 
 // The words, without the styles MUI renders around them (as storyCard.test.tsx reads them).
@@ -63,52 +63,43 @@ describe('the full table', () => {
 });
 
 describe('the large view', () => {
-  it('shows the answer and its full table', () => {
+  it('shows every row of the table a page at a time, with the way back', () => {
     const html = renderToStaticMarkup(
-      <FinleyReportView
-        card={{ responseType: 'table', data: accounts(3) }}
-        message="GPV per account, January to October 2026."
-      />,
+      <FinleyDataRender responseType="table" data={accounts(250)} full onBack={() => undefined} onOpen={() => undefined} />,
     );
     const text = words(html);
-    expect(text).toContain('GPV per account, January to October 2026.');
-    expect(text).toContain('Account 3');
+    expect(text).toContain(`1-${FULL_PAGE_ROWS} of 250`);
+    expect(text).toContain('Back to side panel');
+    expect(text).not.toContain('Open');
   });
 
-  it('offers the way back to the side panel', () => {
-    const html = renderToStaticMarkup(<FinleyReportView card={null} onClose={() => undefined} />);
-    expect(words(html)).toContain('Back to side panel');
+  it('offers no way back in the side panel', () => {
+    const html = renderToStaticMarkup(
+      <FinleyDataRender responseType="table" data={accounts(3)} onBack={() => undefined} />,
+    );
+    expect(words(html)).not.toContain('Back to side panel');
   });
 
-  it('sits above the navigation drawer and below menus', () => {
+  it('keeps the table to a scrolling window, so its header stays in view inside the chat', () => {
+    const html = renderToStaticMarkup(<FinleyTable data={accounts(250)} enableSort={false} full />);
+    expect(html).toMatch(/max-height:\s*60vh/);
+  });
+
+  it('grows the side panel across the window, above the navigation drawer and below menus', () => {
     expect(REPORT_VIEW_Z_INDEX).toBeGreaterThan(1200);
-    expect(REPORT_VIEW_Z_INDEX).toBeLessThan(1300);
+    expect(REPORT_PANEL_SX.zIndex).toBeGreaterThan(REPORT_VIEW_Z_INDEX);
+    expect(REPORT_PANEL_SX.zIndex).toBeLessThan(1300);
+    expect(REPORT_PANEL_SX).toMatchObject({ left: 24, right: 24, top: 24, bottom: 24 });
   });
 
-  it('is not a modal, so the side panel keeps its focus and stays readable', () => {
-    const html = renderToStaticMarkup(
-      <FinleyReportDialog open onClose={() => undefined} besidePanelWidth={500} card={null} />,
-    );
-    expect(html).toContain('aria-modal="false"');
+  it('dims the page behind the grown panel', () => {
+    const html = renderToStaticMarkup(<FinleyReportBackdrop open onClose={() => undefined} />);
     expect(html).toContain(REPORT_VIEW_CLASS);
-  });
-
-  it('leaves the side panel free on the right', () => {
-    const html = renderToStaticMarkup(
-      <FinleyReportDialog open onClose={() => undefined} besidePanelWidth={500} card={null} />,
-    );
-    expect(html).toMatch(/right:\s*524px/);
-    expect(html).toMatch(/right:\s*500px/);
+    expect(html).toMatch(/z-index:\s*1250/);
   });
 
   it('draws nothing while shut', () => {
-    const html = renderToStaticMarkup(<FinleyReportDialog open={false} onClose={() => undefined} card={null} />);
-    expect(html).toBe('');
-  });
-
-  it('says so when there is no table to show yet', () => {
-    const html = renderToStaticMarkup(<FinleyReportView card={null} />);
-    expect(words(html)).toContain('Ask Finley for a table');
+    expect(renderToStaticMarkup(<FinleyReportBackdrop open={false} onClose={() => undefined} />)).toBe('');
   });
 });
 

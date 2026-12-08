@@ -14,7 +14,7 @@ import {
   Button,
   Paper,
 } from '@mui/material';
-import { ExpandMore, ExpandLess, Code, FileDownloadOutlined, OpenInFull } from '@mui/icons-material';
+import { ExpandMore, ExpandLess, Code, FileDownloadOutlined, OpenInFull, CloseFullscreen } from '@mui/icons-material';
 import {
   BarChart,
   Bar,
@@ -62,10 +62,13 @@ export interface FinleyDataRenderProps {
   /** Show the "View query" (raw SQL) disclosure. Default on for the admin portal;
    * the partner app passes false so end users never see the generated SQL. */
   showQuery?: boolean;
-  /** Open a table answer in the large view (FinleyReportDialog). The app owns the
-   * dialog, because the chat beside the table is its own; without this, no Open
-   * button is drawn. */
+  /** Open a table answer in the large view (finleyReportPanel: the app's side
+   * panel grown across the window). Without this, no Open button is drawn. */
   onOpen?: (card: FinleyCard) => void;
+  /** This table answer is the one the large view shows: every row, a page at a time. */
+  full?: boolean;
+  /** Back from the large view to the side panel; drawn only when `full`. */
+  onBack?: () => void;
 }
 
 /**
@@ -169,9 +172,11 @@ export interface FinleyTableProps {
   full?: boolean;
   /** Draws the Open button beside Download CSV (preview only). */
   onOpen?: () => void;
+  /** Draws the Back to side panel button beside Download CSV (full only). */
+  onBack?: () => void;
 }
 
-export const FinleyTable: React.FC<FinleyTableProps> = ({ data, enableSort, full = false, onOpen }) => {
+export const FinleyTable: React.FC<FinleyTableProps> = ({ data, enableSort, full = false, onOpen, onBack }) => {
   const columns = data.columns ?? [];
   const rows = data.rows ?? [];
   const [orderBy, setOrderBy] = useState<string | null>(null);
@@ -234,15 +239,24 @@ export const FinleyTable: React.FC<FinleyTableProps> = ({ data, enableSort, full
       : {};
 
   return (
-    <Box sx={full ? { display: 'flex', flexDirection: 'column', minHeight: 0, height: '100%' } : undefined}>
+    <Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 0.5 }}>
+        {onBack && full ? (
+          <Button
+            size="small"
+            startIcon={<CloseFullscreen sx={{ fontSize: 14 }} />}
+            onClick={onBack}
+            sx={{ textTransform: 'none', color: 'text.secondary', fontSize: 12, minWidth: 0 }}
+          >
+            Back to side panel
+          </Button>
+        ) : null}
         {onOpen && !full ? (
           <Button
             size="small"
             startIcon={<OpenInFull sx={{ fontSize: 14 }} />}
             onClick={onOpen}
-            // Only where the large view has room beside the side panel: on a
-            // narrow screen the panel covers it.
+            // Only where the grown panel has room for a wide table.
             sx={{
               display: { xs: 'none', lg: 'inline-flex' },
               textTransform: 'none',
@@ -271,7 +285,9 @@ export const FinleyTable: React.FC<FinleyTableProps> = ({ data, enableSort, full
           border: '1px solid',
           borderColor: 'divider',
           borderRadius: 2,
-          ...(full ? { flex: 1, minHeight: 0 } : { maxHeight: 360 }),
+          // The full table scrolls in its own window inside the chat, so its header
+          // and first column stay in view.
+          maxHeight: full ? '60vh' : 360,
         }}
       >
         <Table size="small" stickyHeader>
@@ -517,6 +533,8 @@ export const FinleyDataRender: React.FC<FinleyDataRenderProps> = ({
   renderActions,
   showQuery = true,
   onOpen,
+  full = false,
+  onBack,
 }) => {
   const theme = resolveChartTheme(chartTheme);
   // Gate the raw-SQL disclosure: hidden entirely in the partner app.
@@ -548,7 +566,9 @@ export const FinleyDataRender: React.FC<FinleyDataRenderProps> = ({
         <FinleyTable
           data={data as FinleyTableData}
           enableSort={enableSort}
+          full={full}
           onOpen={onOpen ? () => onOpen({ responseType, data: data as FinleyData, sql }) : undefined}
+          onBack={onBack}
         />
       );
       break;
