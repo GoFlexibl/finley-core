@@ -8,6 +8,13 @@ import { Box } from '@mui/material';
  * what the panel keeps in its own state (a page's context, an admin's teach mode,
  * a pending answer) carries on.
  *
+ * The view can be open with no table on screen (the apps' chat header opens it at any
+ * time). The conversation then reads as a centred column, REPORT_READING_WIDTH wide,
+ * and only the message holding the full table takes the whole width. The skin's
+ * welcome and composer are centred as they are; the app marks everything else it
+ * draws in the panel (each message row, its prompt cards) with the skin's `fly-msg`
+ * class.
+ *
  * The app spreads REPORT_PANEL_SX over its panel's position while the view is open,
  * and draws FinleyReportBackdrop behind it: the dimmed page closes the view on a
  * click, and Escape closes it too. Apps whose panel collapses on an outside click
@@ -22,6 +29,12 @@ export const REPORT_VIEW_CLASS = 'finley-report-view';
 
 const GUTTER = 24;
 
+/** How wide the conversation reads in the large view (px): a line of text stays
+ * readable on a wide window. */
+export const REPORT_READING_WIDTH = 820;
+/** On the table shown in full, so its message keeps the whole width. */
+export const FULL_TABLE_CLASS = 'fly-table-full';
+
 /** The side panel's position while it is the large view. */
 export const REPORT_PANEL_SX = {
   top: GUTTER,
@@ -32,6 +45,11 @@ export const REPORT_PANEL_SX = {
   height: 'auto',
   zIndex: REPORT_VIEW_Z_INDEX + 1, // over its own dimmed page
   borderRadius: '12px',
+  [`& .fly-welcome, & .fly-composer > *, & .fly-msg:not(:has(.${FULL_TABLE_CLASS}))`]: {
+    maxWidth: REPORT_READING_WIDTH,
+    marginLeft: 'auto',
+    marginRight: 'auto',
+  },
 } as const;
 
 export interface FinleyReportBackdropProps {

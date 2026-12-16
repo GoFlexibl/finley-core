@@ -15,6 +15,7 @@ import {
   Paper,
 } from '@mui/material';
 import { ExpandMore, ExpandLess, Code, FileDownloadOutlined, OpenInFull, CloseFullscreen } from '@mui/icons-material';
+import { FULL_TABLE_CLASS } from './finleyReportPanel';
 import {
   BarChart,
   Bar,
@@ -239,7 +240,7 @@ export const FinleyTable: React.FC<FinleyTableProps> = ({ data, enableSort, full
       : {};
 
   return (
-    <Box>
+    <Box className={full ? FULL_TABLE_CLASS : undefined}>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 0.5 }}>
         {onBack && full ? (
           <Button
