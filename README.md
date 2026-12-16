@@ -38,7 +38,7 @@ The package is framework-aware but **app-agnostic**. Each app injects:
   system; admin uses the default)
 - **table sorting** -> `<FinleyDataRender enableSort />` (admin)
 - **app actions** (e.g. admin's Pin to Home) -> `<FinleyDataRender renderActions={...} />`
-- **the large view** -> `<FinleyDataRender onOpen={...} full={...} onBack={...} />`, `REPORT_PANEL_SX` on its own panel and `<FinleyReportBackdrop />` behind it
+- **the large view** -> `<FinleyDataRender onOpen={...} full={...} onBack={...} />`, `REPORT_PANEL_SX` on its own panel and `<FinleyReportBackdrop />` behind it; the skin's `fly-msg` class on each message row (and anything else the app draws in the panel) so the large view centres it at a reading width
 
 `react`, `react-dom`, `@mui/material`, `@mui/icons-material`, and `recharts` are
 **peer dependencies** - the app provides its single copy.

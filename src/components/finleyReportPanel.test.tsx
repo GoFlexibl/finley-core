@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FinleyDataRender, FinleyTable, FULL_PAGE_ROWS, pageWithin } from './FinleyDataRender';
-import { FinleyReportBackdrop, REPORT_PANEL_SX, REPORT_VIEW_CLASS, REPORT_VIEW_Z_INDEX } from './finleyReportPanel';
+import {
+  FinleyReportBackdrop,
+  FULL_TABLE_CLASS,
+  REPORT_PANEL_SX,
+  REPORT_READING_WIDTH,
+  REPORT_VIEW_CLASS,
+  REPORT_VIEW_Z_INDEX,
+} from './finleyReportPanel';
 import type { FinleyTableData } from '../types';
 
 // The words, without the styles MUI renders around them (as storyCard.test.tsx reads them).
@@ -115,5 +122,29 @@ describe('the page shown when the table changes', () => {
 
   it('is the first page of an empty table', () => {
     expect(pageWithin(3, 0)).toBe(0);
+  });
+});
+
+// The large view can be opened from the chat header with no table on screen. The
+// conversation then reads as a centred column instead of running edge to edge; only
+// the table shown in full takes the whole width.
+describe('the large view without a table', () => {
+  const [selector, rule] = Object.entries(REPORT_PANEL_SX).find(([, v]) => typeof v === 'object')!;
+
+  it('keeps the welcome, the messages and everything in the composer to a reading width', () => {
+    for (const target of ['.fly-welcome', '.fly-msg', '.fly-composer > *']) {
+      expect(selector).toContain(`& ${target}`);
+    }
+    expect(rule).toEqual({ maxWidth: REPORT_READING_WIDTH, marginLeft: 'auto', marginRight: 'auto' });
+    expect(REPORT_READING_WIDTH).toBeGreaterThan(600);
+    expect(REPORT_READING_WIDTH).toBeLessThan(1000);
+  });
+
+  it('leaves the message holding the full table at the whole width', () => {
+    expect(selector).toContain(`& .fly-msg:not(:has(.${FULL_TABLE_CLASS}))`);
+    const full = renderToStaticMarkup(<FinleyTable data={accounts(3)} enableSort={false} full />);
+    const preview = renderToStaticMarkup(<FinleyTable data={accounts(3)} enableSort={false} />);
+    expect(full).toContain(FULL_TABLE_CLASS);
+    expect(preview).not.toContain(FULL_TABLE_CLASS);
   });
 });
